@@ -15,6 +15,11 @@ const getContext = (app: cdk.App): StackInput => {
 
 // デプロイ先ごとに異なるパラメータを定義する必要がある場合は以下のセクションを編集する
 const deploy_envs: Record<string, Partial<StackInput>> = {
+  "-selfHostingDev": {
+    "qeRagAppNamesWithS3Vectors": [
+      {"appName": "qerag", "appParamFile": "qerag.toml"}
+    ],
+  },
   "-dev": {
     // "qeRagAppNames": [
     //   {"appName": "qerag", "appParamFile": "qerag.toml"}
