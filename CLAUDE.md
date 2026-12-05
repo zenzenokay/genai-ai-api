@@ -61,3 +61,11 @@
 - `aws/query-expansion-rag/config/apps/` の fork 独自の `.toml`（新しく作るファイルだけ。本家の `qerag.toml` は変えない）
 - `.github/workflows/`
 - `CLAUDE.md`
+
+### 例外：`aws/query-expansion-rag/lib/switch-role-stack.ts`
+
+- 本家のコードは、スイッチロールの信頼先を「東京リージョンの IAM Identity Center（SSO）のロール」（`role/aws-reserved/sso.amazonaws.com/ap-northeast-1/<ロール名>`）に固定している。
+- この組織の IAM Identity Center は us-east-1 にあり、us-east-1 の SSO ロールの ARN にはリージョンが入らない。そのため、どのロール名を渡しても `Invalid principal in policy` でデプロイが失敗する。Identity Center を東京で作り直すと、今のユーザー・許可セット・割り当てがすべて消えるため採らない。
+- そこで、信頼先を `new iam.AccountRootPrincipal()`（このアカウント内で `sts:AssumeRole` を許可されたプリンシパル）に変えた。変更は `// [fork]` のコメントを付けた1か所だけ。
+- Sync fork でこのファイルが衝突したら、本家の変更を取り込んだうえで、この1か所を同じように直し直す。本家が SSO のリージョンを指定できるようにしたら、この例外をやめて本家のコードに戻す。
+- 本家のテスト `test/unit/switch-role-stack.test.ts` は SSO ロールの信頼先を前提にしているので、この変更で一部が失敗する。テストは本家のままにする。
