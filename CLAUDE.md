@@ -38,6 +38,7 @@
 - 環境のキーは genai-web に合わせて `-selfHostingDev` とし、`parameter.ts` の `deploy_envs` に追加する。本家の `-dev` は送信元 IP を `0.0.0.0/0` で上書きしてしまうため使わない（`deploy_envs` の値は `-c` で渡した値より優先される）。IP 範囲は `-selfHostingDev` には書かず、GitHub Secrets から `-c` で渡す。
 - この API はつけっぱなしにする（Destroy しない）。S3 Vectors 方式では、置いておくだけでかかるのは WAF と KMS キーだけで、月 10 ドル弱の見込み。消さなければエンドポイントも変わらない。
 - 費用のかかる源内 Web（genai-web）だけを、使うときにデプロイし、使い終わったら Destroy する。
+- 本家のコードは、IAM Identity Center（SSO）のロールから持ち替える「スイッチロール」を必ず作る。存在しないロール名（cdk.json の `DummyRole`）ではデプロイが失敗するため、東京リージョンの IAM Identity Center で作られた `AWSReservedSSO_...` のロール名を GitHub Secrets（`SWITCH_ROLE_NAME`）に置き、`-c` で渡す。
 - マネジメントコンソールでの作業（API キーの値の確認、文書のアップロードと Knowledge Base の同期、KMS キーの削除予約）はユーザーが行う。Claude は手順を案内するだけで、自分では操作しない。
 - この API を Destroy した場合は、KMS キーが「有効」のまま残る（本家の仕様：RemovalPolicy.RETAIN。すべて東京リージョン）。Claude は操作せず、説明が `Encryption key for <アプリ名> S3 Vectors RAG application data stores ...` の鍵をコンソールで削除予約するよう、ユーザーにリマインドだけする。
 

@@ -60,4 +60,5 @@ jobs:
       - name: Deploy
         env:
           ALLOWED_IPV4: ${{ secrets.ALLOWED_IPV4_ADDRESS_RANGES }}
-        run: npm run cdk -- deploy --all --require-approval never --no-color ${{ env.CONTEXT_DEPLOY_ENV }} -c "allowedIpV4AddressRanges=$ALLOWED_IPV4"
+          SWITCH_ROLE_NAME: ${{ secrets.SWITCH_ROLE_NAME }}
+        run: npm run cdk -- deploy --all --require-approval never --no-color ${{ env.CONTEXT_DEPLOY_ENV }} -c "allowedIpV4AddressRanges=$ALLOWED_IPV4" -c "switchRoleName=$SWITCH_ROLE_NAME"
