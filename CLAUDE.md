@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+このリポジトリは [digital-go-jp/genai-ai-api](https://github.com/digital-go-jp/genai-ai-api)（源内 AI アプリ）の fork です。
+
+## このリポジトリについて
+
+- 源内 Web（[zenzenokay/genai-web](https://github.com/zenzenokay/genai-web)）から呼び出す「行政実務用 AI アプリ」を、クラウドごとに独立して置いたもの。源内 Web には、源内 Web の画面から API エンドポイントと API キーを登録して使う。
+- この fork で使うのは AWS 用の `aws/query-expansion-rag`（クエリ拡張 RAG）だけ。`azure/` と `google-cloud/` は使わない。
+- `aws/query-expansion-rag` の仕組み：API Gateway（`x-api-key` で認証、WAF で IP 制限）→ Lambda（Python）→ Bedrock（クエリ拡張・回答生成）と Bedrock Knowledge Base（S3 に置いた文書を検索）。
+- 手順の正本は `aws/query-expansion-rag/README.md` と、genai-web の `docs/AIアプリ登録手順書.md`（2.2 AWS の場合）。
+
+## 返答のしかた
+
+- 返答は日本語で行う。
+- ユーザーは初心者なので、各手順の意味と理由を説明してから実行する。
+- より良い方法があれば提案する。
+
+## 大方針
+
+- 既存の部品を次の順で使う。
+  1. 源内が想定している運用（各フォルダの README、genai-web の `docs/` の手順と `*.example` のファイルなど）
+  2. GitHub の機能（Actions、Secrets、Sync fork など）
+- 自作のワークフローやスクリプトは最後の手段とする。提案するときは、なぜ公式の方法にないのか（公式の方法では足りない理由）を説明する。
+
+## セキュリティ
+
+- IP アドレス・メールのドメイン・AWS の ARN などの機密情報はリポジトリに書かない。GitHub Secrets に置く。
+- セキュリティの基準は AWS の「Top 10 security items to improve in your AWS account」とする。
+- 本物の校務データを源内に入力しない。Knowledge Base に入れる文書も、公開されている資料やサンプルだけにする。
+
+## AWS の操作
+
+- Claude が行う AWS の操作は GitHub Actions（OIDC）だけ。ローカルや他の手段から直接操作しない。
+- このリポジトリには本家のデプロイ用ワークフローがない（本家の README はローカルから `cdk deploy` する手順）。そのため、genai-web の `.github/genai-deploy.yaml.example` をもとに、変更を最小限にしたワークフローを `.github/workflows/` に置く。
+- デプロイ先は東京リージョン（ap-northeast-1、コードで固定）。
+- 環境のキーは genai-web に合わせて `-selfHostingDev` とし、`parameter.ts` の `deploy_envs` に追加する。本家の `-dev` は送信元 IP を `0.0.0.0/0` で上書きしてしまうため使わない（`deploy_envs` の値は `-c` で渡した値より優先される）。IP 範囲は `-selfHostingDev` には書かず、GitHub Secrets から `-c` で渡す。
+- 費用を抑えるため、使うときだけデプロイし、使い終わったら Destroy を実行する。Knowledge Base の検索に使う OpenSearch Serverless は、使っていなくても時間で課金される。
+- マネジメントコンソールでの作業（API キーの値の確認、文書のアップロードと Knowledge Base の同期、KMS キーの削除予約）はユーザーが行う。Claude は手順を案内するだけで、自分では操作しない。
+- Destroy のあと、KMS キーが「有効」のまま残る（本家の仕様：RemovalPolicy.RETAIN。すべて東京リージョン）。Claude は操作せず、説明が `Encryption key for ... RAG application data stores ...` または `Shared CMEK for multiple RAG APIs` の鍵をコンソールで削除予約するよう、ユーザーにリマインドだけする。
+
+## 源内 Web とのつなぎ方
+
+- 源内 Web 側：genai-web の `self-hosting-dev.ts` の `exAppInvokableHostnames` に、この API のホスト名を完全一致で書く（`*.execute-api....amazonaws.com` でまとめて許可しない）。変えたら源内 Web を再デプロイする。
+- この API 側：WAF の許可 IP に、源内 Web の外部アプリ用 IP アドレス（`InvokeExAppVpc` の NAT の EIP、2つ）を入れる。
+- 注意：源内 Web とこの API は、どちらもデプロイし直すたびに値が変わる（源内 Web の EIP、この API のエンドポイント）。デプロイし直したら、上の2つと Secrets を更新する必要がある。
+
+## 本家の更新の取り込み
+
+- 本家の更新は GitHub の Sync fork で取り込む。
+- fork 側で依存パッケージを独自に更新しない。
+
+## fork 側で変更してよいファイル
+
+次のファイルだけを変更する。それ以外は本家のままにして、Sync fork で衝突しないようにする。
+
+- `aws/query-expansion-rag/parameter.ts`（`deploy_envs` に `-selfHostingDev` を足すだけ）
+- `aws/query-expansion-rag/config/apps/` の fork 独自の `.toml`（新しく作るファイルだけ。本家の `qerag.toml` は変えない）
+- `.github/workflows/`
+- `CLAUDE.md`
