@@ -33,14 +33,9 @@ export class SwitchRoleForBedrockFlowsDeveloperStack extends Stack {
     const awsAccount = Stack.of(this).account;
     const awsRegion = Stack.of(this).region;
 
-    // Build assume role principal with SSO conditions
-    const assumeRolePrincipal = new iam.ArnPrincipal(
-      `arn:aws:iam::${awsAccount}:role/aws-reserved/sso.amazonaws.com/${awsRegion}/${props.switchRoleName}`
-    ).withConditions({
-      StringLike: {
-        'aws:userid': props.idcUserNames.map((user) => `*:${user}`),
-      },
-    });
+    // [fork] IAM Identity Center が us-east-1 にあり、SSO ロールの ARN にリージョンが入らないため、
+    // SSO ロールではなくこのアカウント内の（sts:AssumeRole を許可された）プリンシパルを信頼する。CLAUDE.md 参照
+    const assumeRolePrincipal = new iam.AccountRootPrincipal();
 
     // Define Bedrock permissions policy
     const bedrockPolicy = this.createBedrockPolicy(awsRegion);
