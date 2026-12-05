@@ -19,6 +19,8 @@ const deploy_envs: Record<string, Partial<StackInput>> = {
     "qeRagAppNamesWithS3Vectors": [
       {"appName": "qerag", "appParamFile": "qerag.toml"}
     ],
+    // API Gateway の統合タイムアウトの上限（既定 29 秒）と、源内 Web の exAppInvokeTimeoutSeconds の既定値（29 秒）に合わせる
+    apiLambdaIntegrationTimeout: 29,
   },
   "-dev": {
     // "qeRagAppNames": [
