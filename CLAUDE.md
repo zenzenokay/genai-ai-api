@@ -7,6 +7,7 @@
 - 源内 Web（[zenzenokay/genai-web](https://github.com/zenzenokay/genai-web)）から呼び出す「行政実務用 AI アプリ」を、クラウドごとに独立して置いたもの。源内 Web には、源内 Web の画面から API エンドポイントと API キーを登録して使う。
 - この fork で使うのは AWS 用の `aws/query-expansion-rag`（クエリ拡張 RAG）だけ。`azure/` と `google-cloud/` は使わない。
 - `aws/query-expansion-rag` の仕組み：API Gateway（`x-api-key` で認証、WAF で IP 制限）→ Lambda（Python）→ Bedrock（クエリ拡張・回答生成）と Bedrock Knowledge Base（S3 に置いた文書を検索）。
+- 検索の仕組み（ベクトルストア）は S3 Vectors（`parameter.ts` の `qeRagAppNamesWithS3Vectors`）を使う。本家のコードにある正式な選択肢。OpenSearch Serverless（`qeRagAppNames` / `qeRagAppNamesWithSharedCmek`）は、使っていなくても時間で課金されるため使わない。
 - 手順の正本は `aws/query-expansion-rag/README.md` と、genai-web の `docs/AIアプリ登録手順書.md`（2.2 AWS の場合）。
 
 ## 返答のしかた
@@ -27,6 +28,7 @@
 - IP アドレス・メールのドメイン・AWS の ARN などの機密情報はリポジトリに書かない。GitHub Secrets に置く。
 - セキュリティの基準は AWS の「Top 10 security items to improve in your AWS account」とする。
 - 本物の校務データを源内に入力しない。Knowledge Base に入れる文書も、公開されている資料やサンプルだけにする。
+- この API のホスト名（`<API ID>.execute-api.ap-northeast-1.amazonaws.com`）は公開してよい（API キーと WAF で守られているため）。genai-web の `exAppInvokableHostnames` にそのまま書いてよい。API キーの値は機密情報として扱い、どこにも書かない。
 
 ## AWS の操作
 
@@ -34,9 +36,9 @@
 - このリポジトリには本家のデプロイ用ワークフローがない（本家の README はローカルから `cdk deploy` する手順）。そのため、genai-web の `.github/genai-deploy.yaml.example` をもとに、変更を最小限にしたワークフローを `.github/workflows/` に置く。
 - デプロイ先は東京リージョン（ap-northeast-1、コードで固定）。
 - 環境のキーは genai-web に合わせて `-selfHostingDev` とし、`parameter.ts` の `deploy_envs` に追加する。本家の `-dev` は送信元 IP を `0.0.0.0/0` で上書きしてしまうため使わない（`deploy_envs` の値は `-c` で渡した値より優先される）。IP 範囲は `-selfHostingDev` には書かず、GitHub Secrets から `-c` で渡す。
-- 費用を抑えるため、使うときだけデプロイし、使い終わったら Destroy を実行する。Knowledge Base の検索に使う OpenSearch Serverless は、使っていなくても時間で課金される。
+- 費用を抑えるため、使うときだけデプロイし、使い終わったら Destroy を実行する。
 - マネジメントコンソールでの作業（API キーの値の確認、文書のアップロードと Knowledge Base の同期、KMS キーの削除予約）はユーザーが行う。Claude は手順を案内するだけで、自分では操作しない。
-- Destroy のあと、KMS キーが「有効」のまま残る（本家の仕様：RemovalPolicy.RETAIN。すべて東京リージョン）。Claude は操作せず、説明が `Encryption key for ... RAG application data stores ...` または `Shared CMEK for multiple RAG APIs` の鍵をコンソールで削除予約するよう、ユーザーにリマインドだけする。
+- Destroy のあと、KMS キーが「有効」のまま残る（本家の仕様：RemovalPolicy.RETAIN。すべて東京リージョン）。Claude は操作せず、説明が `Encryption key for <アプリ名> S3 Vectors RAG application data stores ...` の鍵をコンソールで削除予約するよう、ユーザーにリマインドだけする。
 
 ## 源内 Web とのつなぎ方
 
