@@ -36,15 +36,17 @@
 - このリポジトリには本家のデプロイ用ワークフローがない（本家の README はローカルから `cdk deploy` する手順）。そのため、genai-web の `.github/genai-deploy.yaml.example` をもとに、変更を最小限にしたワークフローを `.github/workflows/` に置く。
 - デプロイ先は東京リージョン（ap-northeast-1、コードで固定）。
 - 環境のキーは genai-web に合わせて `-selfHostingDev` とし、`parameter.ts` の `deploy_envs` に追加する。本家の `-dev` は送信元 IP を `0.0.0.0/0` で上書きしてしまうため使わない（`deploy_envs` の値は `-c` で渡した値より優先される）。IP 範囲は `-selfHostingDev` には書かず、GitHub Secrets から `-c` で渡す。
-- 費用を抑えるため、使うときだけデプロイし、使い終わったら Destroy を実行する。
+- この API はつけっぱなしにする（Destroy しない）。S3 Vectors 方式では、置いておくだけでかかるのは WAF と KMS キーだけで、月 10 ドル弱の見込み。消さなければエンドポイントも変わらない。
+- 費用のかかる源内 Web（genai-web）だけを、使うときにデプロイし、使い終わったら Destroy する。
 - マネジメントコンソールでの作業（API キーの値の確認、文書のアップロードと Knowledge Base の同期、KMS キーの削除予約）はユーザーが行う。Claude は手順を案内するだけで、自分では操作しない。
-- Destroy のあと、KMS キーが「有効」のまま残る（本家の仕様：RemovalPolicy.RETAIN。すべて東京リージョン）。Claude は操作せず、説明が `Encryption key for <アプリ名> S3 Vectors RAG application data stores ...` の鍵をコンソールで削除予約するよう、ユーザーにリマインドだけする。
+- この API を Destroy した場合は、KMS キーが「有効」のまま残る（本家の仕様：RemovalPolicy.RETAIN。すべて東京リージョン）。Claude は操作せず、説明が `Encryption key for <アプリ名> S3 Vectors RAG application data stores ...` の鍵をコンソールで削除予約するよう、ユーザーにリマインドだけする。
 
 ## 源内 Web とのつなぎ方
 
 - 源内 Web 側：genai-web の `self-hosting-dev.ts` の `exAppInvokableHostnames` に、この API のホスト名を完全一致で書く（`*.execute-api....amazonaws.com` でまとめて許可しない）。変えたら源内 Web を再デプロイする。
 - この API 側：WAF の許可 IP に、源内 Web の外部アプリ用 IP アドレス（`InvokeExAppVpc` の NAT の EIP、2つ）を入れる。
-- 注意：源内 Web とこの API は、どちらもデプロイし直すたびに値が変わる（源内 Web の EIP、この API のエンドポイント）。デプロイし直したら、上の2つと Secrets を更新する必要がある。
+- 源内 Web をデプロイするたびに、外部アプリ用 IP アドレスが変わる。源内 Web をデプロイしたら、この API の WAF の許可 IP（GitHub Secrets）を新しい IP に更新し、この API を再デプロイする。Claude はこの作業をユーザーにリマインドする。
+- この API を Destroy して作り直した場合は、エンドポイントが変わる。genai-web の `exAppInvokableHostnames` と、源内 Web に登録した AI アプリの設定も直す。
 
 ## 本家の更新の取り込み
 
