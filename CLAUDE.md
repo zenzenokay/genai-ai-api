@@ -69,3 +69,10 @@
 - そこで、信頼先を `new iam.AccountRootPrincipal()`（このアカウント内で `sts:AssumeRole` を許可されたプリンシパル）に変えた。変更は `// [fork]` のコメントを付けた1か所だけ。
 - Sync fork でこのファイルが衝突したら、本家の変更を取り込んだうえで、この1か所を同じように直し直す。本家が SSO のリージョンを指定できるようにしたら、この例外をやめて本家のコードに戻す。
 - 本家のテスト `test/unit/switch-role-stack.test.ts` は SSO ロールの信頼先を前提にしているので、この変更で一部が失敗する。テストは本家のままにする。
+
+### 例外：`aws/query-expansion-rag/lib/rag-s3vectors-kb-stack.ts`
+
+- 本家のコードは、Knowledge Base のロールに S3 Vectors の `PutVectors`・`QueryVectors`・`GetVectors` だけを許可し、`DeleteVectors` を許可していない。
+- そのため、データソースの文書を差し替えたり消したりして同期すると、Knowledge Base が古いベクトルを消せず、`s3vectors:DeleteVectors` の 403 エラーで同期が失敗する（最初の同期のように追加だけなら成功する）。
+- そこで、許可の一覧に `'s3vectors:DeleteVectors'` を足した。変更は `// [fork]` のコメントを付けた1か所だけ。
+- Sync fork でこのファイルが衝突したら、本家の変更を取り込んだうえで、この1か所を同じように直し直す。本家が `DeleteVectors` を許可したら、この例外をやめて本家のコードに戻す。
