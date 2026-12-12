@@ -362,6 +362,8 @@ export class RagS3VectorsKbStack extends Stack {
           's3vectors:PutVectors',
           's3vectors:QueryVectors',
           's3vectors:GetVectors',
+          // [fork] 文書を差し替え・削除して同期すると、古いベクトルの削除で 403 になるため追加。CLAUDE.md 参照
+          's3vectors:DeleteVectors',
         ],
       })
     );
