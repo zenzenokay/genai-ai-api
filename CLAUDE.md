@@ -9,6 +9,7 @@
 - `aws/query-expansion-rag` の仕組み：API Gateway（`x-api-key` で認証、WAF で IP 制限）→ Lambda（Python）→ Bedrock（クエリ拡張・回答生成）と Bedrock Knowledge Base（S3 に置いた文書を検索）。
 - 検索の仕組み（ベクトルストア）は S3 Vectors（`parameter.ts` の `qeRagAppNamesWithS3Vectors`）を使う。本家のコードにある正式な選択肢。OpenSearch Serverless（`qeRagAppNames` / `qeRagAppNamesWithSharedCmek`）は、使っていなくても時間で課金されるため使わない。
 - 手順の正本は `aws/query-expansion-rag/README.md` と、genai-web の `docs/AIアプリ登録手順書.md`（2.2 AWS の場合）。
+- Knowledge Base に入れる文書（アプリ名 `qerag`）は、非公開のリポジトリ [zenzenokay/school-rag-docs](https://github.com/zenzenokay/school-rag-docs) で管理する。文書の作り方、S3 のデータソースバケット（`docs/` の下）への置き方、Knowledge Base の同期は、そちらの `CLAUDE.md` と `README.md` に従う。このリポジトリには文書を置かない。
 
 ## 返答のしかた
 
